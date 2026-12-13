@@ -1,0 +1,85 @@
+DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CaseOh & Jynx Head Bop</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+  body{background:#090b10;color:#f1f5f9;display:flex;flex-direction:column;align-items:center;padding:12px}
+  .wrap{width:100%;max-width:680px;border-radius:14px;overflow:hidden;border:1px solid #1e293b;background:#0f172a;cursor:pointer}
+  canvas{display:block;width:100%;height:auto}
+  .ui{width:100%;max-width:680px;background:#131722;border:1px solid #232a3d;border-radius:14px;padding:14px;margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  label.btn,button{background:#38bdf8;color:#090d16;border:none;padding:9px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;text-align:center}
+  .sec{background:#1e2536;color:#fff;border:1px solid #2e3852}
+  .acc{background:#a855f7;color:#fff}
+  input[type=file]{display:none}
+  input[type=range]{width:100%;accent-color:#38bdf8}
+  select,input[type=text]{width:100%;background:#0b0e16;color:#fff;border:1px solid #2d3748;padding:6px;border-radius:6px;font-size:12px}
+  .lbl{font-size:11px;color:#94a3b8;display:flex;justify-content:space-between;margin-bottom:3px}
+  .full{grid-column:span 2;display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"><canvas id="c" width="640" height="360"></canvas></div>
+<div class="ui">
+  <div class="full">
+    <label class="btn" style="flex:1">Choose Photo<input type="file" id="imgIn" accept="image/*"></label>
+    <label class="btn acc" style="flex:1">Upload Song<input type="file" id="audIn" accept="audio/*"></label>
+    <button class="sec" id="playBtn" style="flex:1">Pause</button>
+    <button class="sec" id="phonkBtn" style="flex:1">Phonk Mode</button>
+  </div>
+  <div><div class="lbl"><span>BPM</span><span id="vBpm">136</span></div><input type="range" id="bpm" min="60" max="210" value="136"></div>
+  <div><div class="lbl"><span>Bounce</span><span id="vBnc">22</span></div><input type="range" id="bnc" min="0" max="50" value="22"></div>
+  <div><div class="lbl"><span>Tilt</span><span id="vTlt">9</span></div><input type="range" id="tlt" min="0" max="28" value="9"></div>
+  <div><div class="lbl"><span>Beat Zoom</span><span id="vZm">8</span></div><input type="range" id="zm" min="0" max="22" value="8"></div>
+  <div><div class="lbl"><span>RGB Glitch</span><span id="vRgb">35</span></div><input type="range" id="rgb" min="0" max="100" value="35"></div>
+  <div><div class="lbl"><span>Who Bops?</span></div>
+    <select id="tgt"><option value="both">Both (CaseOh + Jynx)</option><option value="caseoh">CaseOh Only</option><option value="jynx">Jynx Only</option></select>
+  </div>
+  <div class="full"><input type="text" id="cap" value="CASEOH & JYNX VIBES" placeholder="Caption..."></div>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),oc=document.createElement('canvas'),ox=oc.getContext('2d');
+const dc=document.createElement('canvas');dc.width=640;dc.height=360;const dx=dc.getContext('2d');
+dx.fillStyle='#0284c7';dx.fillRect(0,0,640,360);dx.fillStyle='#0f172a';dx.fillRect(18,225,125,135);
+dx.fillStyle='#fff';dx.font='bold 16px sans-serif';dx.textAlign='center';dx.fillText('CASEOH',80,295);dx.fillText('JYNX',320,120);
+dx.fillStyle='#38bdf8';dx.fillText('Tap "Choose Photo" to load your screenshot',320,185);
+let src=dc,W=640,H=360,play=true,t0=performance.now(),pOff=0,pulse=0,pts=[],actx,ana,arr,aud=new Audio(),aOn=false;
+aud.loop=true;
+const img=new Image();img.onload=()=>{src=img;W=c.width=oc.width=img.naturalWidth;H=c.height=oc.height=img.naturalHeight;};
+document.getElementById('imgIn').onchange=e=>{if(e.target.files[0])img.src=URL.createObjectURL(e.target.files[0]);};
+document.getElementById('audIn').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;aud.src=URL.createObjectURL(f);
+  if(!actx){actx=new(window.AudioContext||window.webkitAudioContext)();const s=actx.createMediaElementSource(aud);ana=actx.createAnalyser();ana.fftSize=64;s.connect(ana);ana.connect(actx.destination);arr=new Uint8Array(ana.frequencyBinCount);}
+  if(actx.state==='suspended')actx.resume();aud.play();aOn=true;
+};
+const $=id=>document.getElementById(id);
+['bpm','bnc','tlt','zm','rgb'].forEach(k=>$(k).oninput=()=>{$('v'+k[0].toUpperCase()+k.slice(1)).textContent=$(k).value;});
+$('playBtn').onclick=()=>{play=!play;$('playBtn').textContent=play?'Pause':'Play';if(play){t0=performance.now()-pOff;if(aOn)aud.play();}else{pOff=performance.now()-t0;if(aOn)aud.pause();}};
+$('phonkBtn').onclick=()=>{$('bpm').value=156;$('bnc').value=30;$('tlt').value=13;$('zm').value=14;$('rgb').value=75;['bpm','bnc','tlt','zm','rgb'].forEach(k=>$(k).oninput());pulse=1;};
+$('wrap').onclick=e=>{pulse=1;const r=c.getBoundingClientRect(),px=((e.clientX-r.left)/r.width)*W,py=((e.clientY-r.top)/r.height)*H;for(let i=0;i<18;i++){const a=Math.random()*6.28,s=2+Math.random()*5;pts.push({x:px,y:py,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1});}};
+function bop(sx,sy,sw,sh,dy,ang,sq){
+  ox.save();ox.translate(sx+sw/2,sy+sh/2+dy);ox.rotate(ang);ox.scale(1+sq,1-sq*0.6);
+  ox.beginPath();ox.ellipse(0,0,sw*0.49,sh*0.49,0,0,6.28);ox.clip();
+  ox.drawImage(src,sx,sy,sw,sh,-sw/2,-sh/2,sw,sh);ox.restore();
+}
+function loop(now){
+  oc.width=W;oc.height=H;const el=play?(now-t0)/1000:pOff/1000;let bass=0;
+  if(aOn&&ana&&play){ana.getByteFrequencyData(arr);bass=Math.pow((arr[0]+arr[1]+arr[2])/765,1.5);}
+  const bps=$('bpm').value/60,ph=(el*bps)%1,sn=Math.min(1.4,Math.max(Math.pow(Math.sin(ph*Math.PI),2),bass*1.2)+pulse*0.6);pulse*=0.88;
+  const dy=sn*$('bnc').value*(H/360),ang=Math.sin(el*bps*Math.PI)*$('tlt').value*Math.PI/180,z=1+sn*($('zm').value/100);
+  ox.save();ox.translate(W/2,H/2);ox.scale(z,z);ox.drawImage(src,-W/2,-H/2,W,H);ox.restore();
+  const t=$('tgt').value;
+  if(t==='jynx'||t==='both')bop(W*0.445,H*0.195,W*0.105,H*0.215,dy,ang,sn*0.07);
+  if(t==='caseoh'||t==='both')bop(W*0.032,H*0.65,W*0.18,H*0.34,dy*1.15,-ang,sn*0.07);
+  x.clearRect(0,0,W,H);x.drawImage(oc,0,0);
+  const rb=$('rgb').value/100;if(rb>0&&sn>0.15){const sh=sn*rb*W*0.02;x.save();x.globalCompositeOperation='screen';x.globalAlpha=0.45*rb;x.drawImage(oc,-sh,0);x.drawImage(oc,sh,0);x.restore();}
+  for(let i=pts.length-1;i>=0;i--){const p=pts[i];p.x+=p.vx;p.y+=p.vy;p.l-=0.03;if(p.l<=0){pts.splice(i,1);continue;}x.fillStyle=`rgba(56,189,248,${p.l})`;x.beginPath();x.arc(p.x,p.y,4,0,6.28);x.fill();}
+  const cp=$('cap').value.trim();if(cp){x.save();const fs=Math.round(H*0.068);x.font=`900 ${fs}px Impact,sans-serif`;x.textAlign='center';x.lineWidth=4;x.strokeStyle='#000';x.strokeText(cp,W/2,H*0.12+dy*0.3);x.fillStyle='#fff';x.fillText(cp,W/2,H*0.12+dy*0.3);x.restore();}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
